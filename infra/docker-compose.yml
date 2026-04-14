@@ -1,4 +1,17 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+
   minio:
     image: minio/minio:latest
     ports:
@@ -30,16 +43,21 @@ services:
       "
 
   airflow:
-    image: apache/airflow:2.9.0-python3.11
+    image: apache/airflow:3.0.0-python3.11
     depends_on:
       minio:
+        condition: service_healthy
+      postgres:
         condition: service_healthy
     env_file: ../.env
     environment:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__API_AUTH__JWT_SECRET: "weatherpipe-local-dev-secret"
       PYTHONPATH: /opt/airflow
+      _PIP_ADDITIONAL_REQUIREMENTS: "polars>=1.39.3 deltalake>=1.5.0 httpx>=0.28.1 pendulum>=3.2.0"
+      MINIO_ENDPOINT_URL: "http://minio:9000"
     volumes:
       - ../dags:/opt/airflow/dags
       - ../ingestion:/opt/airflow/ingestion
@@ -65,3 +83,4 @@ volumes:
   minio_data:
   airflow_data:
   metabase_data:
+  postgres_data:
