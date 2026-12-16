@@ -11,7 +11,6 @@ import os
 from datetime import date, timedelta
 
 import polars as pl
-from deltalake import DeltaTable
 
 MINIO_STORAGE_OPTIONS = {
     "endpoint_url": os.environ.get("MINIO_ENDPOINT_URL", "http://localhost:9000"),
