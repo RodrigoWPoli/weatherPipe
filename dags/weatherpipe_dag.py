@@ -107,6 +107,16 @@ def weatherpipe_daily():
         run_all()
 
     # ------------------------------------------------------------------
+    # Export to Postgres (for Grafana)
+    # ------------------------------------------------------------------
+
+    @task()
+    def export_to_postgres() -> None:
+        from storage.export_to_postgres import export_gold_to_postgres
+
+        export_gold_to_postgres()
+
+    # ------------------------------------------------------------------
     # Wire up the DAG
     # ------------------------------------------------------------------
 
@@ -125,7 +135,7 @@ def weatherpipe_daily():
     gold = gold_joined()
     [silver_w, silver_c] >> gold
 
-    gold >> quality_checks()
+    gold >> quality_checks() >> export_to_postgres()
 
 
 weatherpipe_daily()

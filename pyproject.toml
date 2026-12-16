@@ -10,6 +10,8 @@ dependencies = [
     "httpx>=0.28.1",
     "pendulum>=3.2.0",
     "polars>=1.39.3",
+    "psycopg2-binary>=2.9.11",
+    "sqlalchemy>=2.0.48",
 ]
 
 [dependency-groups]

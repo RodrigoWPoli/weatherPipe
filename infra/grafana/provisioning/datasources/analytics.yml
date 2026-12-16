@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: Analytics
+    uid: analytics-pg
+    type: grafana-postgresql-datasource
+    url: postgres:5432
+    user: analytics_ro
+    secureJsonData:
+      password: analytics_ro
+    jsonData:
+      database: analytics
+      sslmode: disable
+      postgresVersion: 1600
+    isDefault: true
+    editable: false

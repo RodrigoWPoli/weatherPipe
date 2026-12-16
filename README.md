@@ -17,7 +17,7 @@ RTE France API  ──┘                    └──▶  silver_consumption
 | Transform | Polars — silver (typed/clean) and gold (joined/enriched) |
 | Quality | Assertion-based checks: nulls, ranges, freshness, join match rate |
 | Orchestration | Apache Airflow (LocalExecutor, SQLite) |
-| Visualization | Metabase |
+| Visualization | Grafana (dashboard provisioned from `infra/grafana/`) |
 
 ## Data Sources
 
@@ -42,7 +42,7 @@ weatherPipe/
 ├── dags/
 │   └── weatherpipe_dag.py     # Airflow DAG (runs daily at 06:00 Europe/Paris)
 ├── infra/
-│   └── docker-compose.yml     # MinIO, Airflow, Metabase
+│   └── docker-compose.yml     # MinIO, Airflow, Postgres, Grafana
 └── pyproject.toml
 ```
 
@@ -101,7 +101,7 @@ This starts:
 
 - **MinIO** at `http://localhost:9000` (console at `http://localhost:9001`)
 - **Airflow** at `http://localhost:8080`
-- **Metabase** at `http://localhost:3000`
+- **Grafana** at `http://localhost:3000` (default login `admin` / `admin`), with the weatherPipe dashboard already loaded
 
 MinIO buckets (`bronze`, `silver`, `gold`) are created automatically on first run.
 

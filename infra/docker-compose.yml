@@ -5,8 +5,11 @@ services:
       POSTGRES_USER: airflow
       POSTGRES_PASSWORD: airflow
       POSTGRES_DB: airflow
+    ports:
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "airflow"]
       interval: 10s
@@ -43,7 +46,9 @@ services:
       "
 
   airflow:
-    image: apache/airflow:3.0.0-python3.11
+    build:
+      context: .
+      dockerfile: airflow.Dockerfile
     depends_on:
       minio:
         condition: service_healthy
@@ -56,8 +61,8 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__API_AUTH__JWT_SECRET: "weatherpipe-local-dev-secret"
       PYTHONPATH: /opt/airflow
-      _PIP_ADDITIONAL_REQUIREMENTS: "polars>=1.39.3 deltalake>=1.5.0 httpx>=0.28.1 pendulum>=3.2.0"
       MINIO_ENDPOINT_URL: "http://minio:9000"
+      PG_DSN: "host=postgres port=5432 dbname=analytics user=analytics password=analytics"
     volumes:
       - ../dags:/opt/airflow/dags
       - ../ingestion:/opt/airflow/ingestion
@@ -69,18 +74,20 @@ services:
       - "8080:8080"
     command: standalone
 
-  metabase:
-    image: metabase/metabase:latest
+  grafana:
+    image: grafana/grafana:13.3.3
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "3000:3000"
     volumes:
-      - metabase_data:/metabase-data
-    environment:
-      MB_DB_TYPE: h2
-      MB_DB_FILE: /metabase-data/metabase.db
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
 
 volumes:
   minio_data:
   airflow_data:
-  metabase_data:
+  grafana_data:
   postgres_data:
