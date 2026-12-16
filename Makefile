@@ -3,7 +3,7 @@ PY      := uv run python -m
 
 .DEFAULT_GOAL := help
 .PHONY: help install lint test up down build restart ps logs analytics-db \
-        bronze silver gold quality export pipeline
+        backfill bronze silver gold quality export pipeline
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -44,6 +44,9 @@ analytics-db: ## Create the analytics DB and roles on an existing Postgres volum
 	$(COMPOSE) exec -T postgres psql -U airflow -d airflow < infra/postgres-init/01-analytics.sql
 
 # --- Pipeline (run locally against the running stack) ------------------
+
+backfill: ## Load history into bronze (make backfill start=2024-01-01 end=2025-12-31; default last 2 years)
+	$(PY) ingestion.backfill $(if $(start),--start $(start)) $(if $(end),--end $(end))
 
 bronze: ## Ingest weather + consumption into the bronze layer
 	$(PY) storage.delta_writer

@@ -38,7 +38,9 @@ def transform_silver_consumption() -> pl.DataFrame:
                 (pl.col("end_date") - pl.col("start_date")).dt.total_minutes()
             ).alias("duration_min"),
         )
-        .unique(subset=["start_date"])
+        # Overlapping loads (daily runs, backfills) keep the most recently ingested row.
+        .sort("ingested_at")
+        .unique(subset=["start_date"], keep="last")
         .sort("start_date")
     )
 

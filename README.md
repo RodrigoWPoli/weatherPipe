@@ -22,7 +22,7 @@ RTE France API  ──┘                    └──▶  silver_consumption
 ## Data Sources
 
 - **Open-Meteo** — hourly weather for Nancy, France (temperature, wind speed, precipitation, cloud cover). No API key required.
-- **RTE France** — short-term national electricity consumption forecasts via OAuth2 client credentials.
+- **RTE France** — realised national electricity consumption (`REALISED` series, 15-minute intervals, available back to 2015) via OAuth2 client credentials.
 
 ## Project Structure
 
@@ -108,7 +108,18 @@ MinIO buckets (`bronze`, `silver`, `gold`) are created automatically on first ru
 
 The `analytics` database is created automatically on a fresh Postgres volume. If your volume predates it, run `make analytics-db` once.
 
-### 4. Run modules manually
+### 4. Load history (optional)
+
+The daily DAG only fetches the last few days. To analyse weather sensitivity you need seasons of data, so backfill the bronze layer once:
+
+```bash
+make backfill                                   # last 2 years
+make backfill start=2024-01-01 end=2025-12-31   # explicit range
+```
+
+Re-running over the same dates is safe: silver keeps the latest copy of each timestamp. Then run `make silver gold quality export` to rebuild the downstream tables.
+
+### 5. Run modules manually
 
 Always run from the project root using `uv run -m`:
 
@@ -140,6 +151,7 @@ The `Makefile` wraps the commands above. Run `make` to list every target.
 | `make ps`, `make logs s=<service>` | Service status / follow logs |
 | `make analytics-db` | Create the analytics DB and roles on an existing Postgres volume (run once) |
 | `make pipeline` | Run bronze → silver → gold → quality → export locally |
+| `make backfill start=… end=…` | Load historical weather + realised consumption into bronze (default: last 2 years) |
 | `make bronze`, `silver`, `gold`, `quality`, `export` | Run a single pipeline step |
 | `make lint`, `make test` | Ruff and pytest |
 

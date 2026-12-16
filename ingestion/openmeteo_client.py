@@ -11,11 +11,14 @@ NANCY_LAT = 48.69
 NANCY_LON = 6.18
 
 def fetch_historical(start_date, end_date):
+    # Request UTC: in Europe/Paris mode the API returns 24 local hours even on
+    # 23/25-hour DST days, so one hour is lost or duplicated every spring/autumn.
+    # start_date/end_date are therefore UTC days.
     params = {
         "latitude": NANCY_LAT,
         "longitude": NANCY_LON,
         "hourly": "temperature_2m,windspeed_10m,precipitation,cloudcover",
-        "timezone": "Europe/Paris",
+        "timezone": "GMT",
         "start_date": start_date.isoformat(),
         "end_date": end_date.isoformat(),
     }

@@ -6,8 +6,7 @@ is paired with the weather reading that covers that hour.  The result is
 one row per consumption interval enriched with co-located weather data.
 
 Join key: the truncated hour of silver_consumption.start_date (UTC)
-          is matched to silver_weather.timestamp (already hourly, Europe/Paris →
-          cast to UTC for alignment).
+          is matched to silver_weather.timestamp (hourly, converted to UTC).
 """
 
 import os
@@ -26,12 +25,10 @@ def transform_gold_joined() -> pl.DataFrame:
     weather = pl.read_delta("s3://silver/weather", storage_options=MINIO_STORAGE_OPTIONS)
     consumption = pl.read_delta("s3://silver/consumption", storage_options=MINIO_STORAGE_OPTIONS)
 
-    # Align timezones: weather timestamp has no tz (Europe/Paris wall clock),
-    # consumption start_date carries Europe/Paris tz.  Convert both to UTC-naive
-    # truncated to the hour for the join key.
+    # Both timestamps carry Europe/Paris tz.  Convert both to UTC truncated to
+    # the hour for the join key, so DST changes cannot collide.
     weather = weather.with_columns(
         pl.col("timestamp")
-        .dt.replace_time_zone("Europe/Paris")
         .dt.convert_time_zone("UTC")
         .dt.truncate("1h")
         .alias("join_hour"),

@@ -11,8 +11,11 @@ MINIO_STORAGE_OPTIONS = {
 }
 
 def write_bronze_weather(raw: dict, fetch_date: date) -> None:
+    # UTC responses are stored with an explicit offset; rows without one are
+    # legacy Europe/Paris wall-clock times (see transform/silver_weather.py).
+    suffix = "+00:00" if raw.get("utc_offset_seconds") == 0 else ""
     df = pl.DataFrame({
-        "timestamp": raw["hourly"]["time"],
+        "timestamp": [t + suffix for t in raw["hourly"]["time"]],
         "temp_c":    raw["hourly"]["temperature_2m"],
         "wind_ms":   raw["hourly"]["windspeed_10m"],
         "precip_mm": raw["hourly"]["precipitation"],
@@ -30,7 +33,9 @@ def write_bronze_weather(raw: dict, fetch_date: date) -> None:
     )
 
 def write_bronze_consumption(raw: dict, fetch_date: date) -> None:
-    records = raw["short_term"][0]["values"]
+    from ingestion.rte_client import series_values
+
+    records = series_values(raw, "REALISED")
     df = pl.DataFrame({
         "start_date":       [r["start_date"] for r in records],
         "end_date":         [r["end_date"]   for r in records],
