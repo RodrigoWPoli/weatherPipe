@@ -101,9 +101,12 @@ This starts:
 
 - **MinIO** at `http://localhost:9000` (console at `http://localhost:9001`)
 - **Airflow** at `http://localhost:8080`
+- **Postgres** at `localhost:5432`: Airflow metadata plus the `analytics` database Grafana reads from
 - **Grafana** at `http://localhost:3000` (default login `admin` / `admin`), with the weatherPipe dashboard already loaded
 
 MinIO buckets (`bronze`, `silver`, `gold`) are created automatically on first run.
+
+The `analytics` database is created automatically on a fresh Postgres volume. If your volume predates it, run `make analytics-db` once.
 
 ### 4. Run modules manually
 
@@ -125,6 +128,20 @@ uv run python -m transform.gold_joined
 # Quality checks
 uv run python -m quality.checks
 ```
+
+## Makefile shortcuts
+
+The `Makefile` wraps the commands above. Run `make` to list every target.
+
+| Target | What it does |
+| --- | --- |
+| `make install` | Install Python dependencies (`uv sync`) |
+| `make up` / `make down` | Build and start the stack / stop it (volumes are kept) |
+| `make ps`, `make logs s=<service>` | Service status / follow logs |
+| `make analytics-db` | Create the analytics DB and roles on an existing Postgres volume (run once) |
+| `make pipeline` | Run bronze → silver → gold → quality → export locally |
+| `make bronze`, `silver`, `gold`, `quality`, `export` | Run a single pipeline step |
+| `make lint`, `make test` | Ruff and pytest |
 
 ## Development
 
